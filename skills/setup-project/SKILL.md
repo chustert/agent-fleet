@@ -347,12 +347,14 @@ lanes, or the engine's command line.
   that the user has installed and logged in, run read-only, or `None`. Never add a grant the
   user did not confirm. Until the user confirms, leave the file missing, so
   the lead keeps asking at every gate.
-- Write `models.md` from its template, and ask the user to confirm each row.
-  For each role and helper task, ask which models and efforts to use, in order
-  of preference. Offer the models the user's coding tools can start, read from
-  each tool's own model list where it has one, never from memory. Keep
-  `Same as the lead` where the user has no preference, and never write a model
-  the user did not confirm.
+- Write `models.md` from its template, and ask the user to confirm the
+  `Selection` `Mode` (`Use defaults`, `Ask at issue start`, or `Follow lead`)
+  and each row. For each role and helper task, ask which models and efforts to
+  use, in order of preference. Offer the models the user's coding tools can
+  start, read from each tool's own model list where it has one, never from
+  memory. Suggest ending custom rows with `; then Same as the lead` when the
+  user wants a fallback rather than a hard stop. Keep `Same as the lead` where
+  the user has no preference, and never write a model the user did not confirm.
 - Keep the profile a configuration record, not a copy of the documentation.
   Link the architecture, contracts, and testing guides rather than restating
   them.
@@ -429,8 +431,8 @@ Present a compact summary:
 - each grant `autonomy.md` would give the lead, the actions that always go to
   the user, the loop limits, and the second-opinion command, for the user to
   confirm or narrow;
-- the models `models.md` would set for each role and helper task, in order of
-  preference, for the user to confirm;
+- the `Selection` `Mode` and models `models.md` would set for each role and
+  helper task, in order of preference, for the user to confirm;
 - every remaining `TODO`, in the profile or in `AGENTS.md`, and the question
   that would resolve it;
 - the rows, columns, and sections added to existing profile files;

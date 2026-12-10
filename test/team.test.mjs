@@ -202,6 +202,22 @@ describe("models", () => {
     assert.ok(files.some(([destination]) => destination.endsWith("references/subagents.md")), "the scan covers the references");
     for (const [file, text] of files) for (const pattern of typeFirst) assert.doesNotMatch(text, pattern, file);
   });
+
+  test("models.md supports Selection Mode and per-run overrides", () => {
+    const selection = template.slice(template.indexOf("## Selection")).split(/\n## /)[0];
+    assert.match(selection, /^\| Mode \| `Use defaults` \|$/m);
+    for (const mode of ["`Use defaults`", "`Ask at issue start`", "`Follow lead`"]) {
+      assert.ok(selection.includes(mode), `template documents ${mode}`);
+    }
+    const rules = read("references/subagents.md");
+    assert.ok(rules.includes("Run override and selection mode"), "subagents.md defines run overrides");
+    assert.ok(rules.includes("`Follow lead`"), "subagents.md handles Follow lead");
+    const lead = read("skills/lead-issue/SKILL.md");
+    assert.ok(lead.includes("`Ask at issue start`"), "lead-issue handles Ask at issue start");
+    assert.ok(lead.includes("run-level model override"), "lead-issue passes run override to verifier");
+    assert.ok(read("skills/lead-issue/briefs/verifier.md").includes("run-level model override"), "verifier applies run override");
+    assert.ok(read("skills/setup-project/SKILL.md").includes("`Selection` `Mode`"), "setup-project configures Selection Mode");
+  });
 });
 
 describe("lead-issue", () => {
@@ -266,6 +282,19 @@ describe("lead-issue", () => {
       .filter(([, , line]) => VENDORS.test(line) || tools.test(line))
       .map(([file, line, text]) => `${file}:${line}: ${text.trim()}`);
     assert.deepEqual(found, []);
+  });
+
+  test("verifiers record Screenshots header and leads handle P3 findings inline", () => {
+    for (const file of ["skills/lead-issue/briefs/verifier.md", "agents/verifier.md"]) {
+      assert.match(read(file), /^   Screenshots:/m, `${file}: Screenshots header`);
+    }
+    for (const file of ["skills/lead-issue/SKILL.md", "agents/engineering-lead.md"]) {
+      const text = flat(file);
+      assert.ok(text.includes("every in-scope P3 finding"), `${file}: piggybacks P3 on FAIL`);
+      assert.ok(text.includes("at most one P3-only polish pass"), `${file}: caps P3 polish pass`);
+      assert.ok(text.includes("`Screenshots` header"), `${file}: surfaces Screenshots in Step 7`);
+      assert.doesNotMatch(text, /Collect the P3 findings/, `${file}: does not send P3s to spec-writer`);
+    }
   });
 });
 

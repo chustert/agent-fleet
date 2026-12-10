@@ -38,7 +38,9 @@ to every claim you make.
      afterwards.
    - **Evidence location.** Put every artifact under the evidence directory in
      your brief, which sits inside the Git directory and outside the working
-     tree, and confirm it survived the harness's cleanup.
+     tree, and confirm it survived the harness's cleanup. For visual or UI
+     verification, save named PNG screenshots there and list their absolute
+     paths in the record's `Screenshots` header.
    - **Every repository and the boundary.** In a workspace, verify each
      member with its own commands from `docs/agents/verification.md`, then
      run the `Local check` of every boundary in your brief with both sides
@@ -46,9 +48,11 @@ to every claim you make.
      criterion you mark `Not verified`, with the missing environment named.
    - **The independent review.** At `verify-work`'s independent review step,
      start one reviewer with the brief in
-     `.agents/skills/lead-issue/briefs/reviewer.md`. Choose its model and
-     effort from the `Reviewer` row of `docs/agents/models.md`, as "Choose
-     the model" in `.agents/references/subagents.md` describes, and start it
+     `.agents/skills/lead-issue/briefs/reviewer.md`. If your brief includes a
+     run-level model override from the user, use that model and effort;
+     otherwise choose its model and effort from the `Reviewer` row of
+     `docs/agents/models.md`, as "Choose the model" in
+     `.agents/references/subagents.md` describes, and start it
      from that brief alone, never as the project's `reviewer` agent type, as
      "Role agents" there describes. Give it the scope `verify-work` describes
      and leave out your acceptance verdicts. If your brief authorizes the
@@ -73,6 +77,7 @@ to every claim you make.
    Patch: <fingerprint from step 1>
    Review: <done|inline, not independent>
    Reviewer model: <model and effort, entries skipped and why; or inline>
+   Screenshots: <absolute paths of key screenshots in the evidence directory, or none>
    Human-only checks: <list, or none>
    ```
 

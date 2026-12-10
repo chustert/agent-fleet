@@ -6,6 +6,18 @@ Each row lists models in order of preference. The skill that starts the agent ta
 
 Write each entry as `<model>, <effort>`, such as `<model name> <version>, High`, and put the provider first when the model's name alone could mean more than one. Separate entries with `; then`. `Same as the lead` means the model and effort of the conversation that starts the agent. When no entry is available, a row that ends with `Same as the lead` falls back to it, and any other row stops and asks the user. A missing row means `Same as the lead`. `setup-project` fills this file from the models the user's coding tools offer, after the user confirms each row.
 
+## Selection
+
+Controls how `lead-issue` picks models at the start of an issue, and how pinned rows behave across skills. A missing `Selection` section means `Use defaults`.
+
+- `Use defaults`: follow the `Roles` and `Helper subagents` tables below without asking. Still honours an explicit model override the user states when starting a run.
+- `Ask at issue start`: at the start of `lead-issue`, before launching the first agent, ask the user once whether to run all roles on the lead's current model (`Same as the lead`), use the defaults in this file, or pick custom models for this issue.
+- `Follow lead`: start every role and helper subagent on `Same as the lead`, ignoring pinned rows unless the user explicitly asks for other models for the run.
+
+| Setting | Value |
+| --- | --- |
+| Mode | `Use defaults` |
+
 ## Roles
 
 `Reviewer` is also the row for the independent review that `verify-work` and `pr-review` run in a subagent.
