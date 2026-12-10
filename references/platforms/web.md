@@ -28,8 +28,10 @@ browser pass as the red and green observations.
 3. Exercise the real flow in a real browser: navigate, sign in with a
    disposable local account, enter data, submit, refresh, and download, as the
    criterion requires. Use the project's documented browser-test command when
-   one exists; otherwise drive an available real browser without installing a
-   new harness.
+   one exists; otherwise prefer a browser tool the host already provides (using
+   an isolated or incognito profile when available, and closing any tab you
+   opened during cleanup), or drive an available local browser without
+   installing a new harness.
 4. For an API route, send the request the real client sends, including the
    origin, authentication, and content-type headers it depends on. Record the
    status and the response fields the criterion names. Redact keys and tokens.

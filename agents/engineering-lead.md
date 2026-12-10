@@ -133,11 +133,11 @@ the code. The verifier must reach its verdict from the evidence alone.
 Read the verdict with `node .agents/scripts/gate.mjs show`, and the report it
 points to. Do not take the verifier's chat summary as the verdict.
 
-- `FAIL`: resume `dev-<issue>` with the failing criteria and every P0, P1 and
-  P2 finding copied verbatim with its evidence. Do not soften, merge away or
-  pre-judge a finding. The developer fixes each one, or returns a disproof with
-  evidence; a disproof goes to the next verifier as a claim to check, not as a
-  closed finding. Then return to step 3 with round + 1.
+- `FAIL`: resume `dev-<issue>` with the failing criteria, every P0, P1 and P2
+  finding, and every in-scope P3 finding copied verbatim with its evidence. Do
+  not soften, merge away or pre-judge a finding. The developer fixes each one,
+  or returns a disproof with evidence; a disproof goes to the next verifier as
+  a claim to check, not as a closed finding. Then return to step 3 with round + 1.
 - `BLOCKED`: the verifier could not establish proof. If the blocker is
   environment or harness drift, send `harness-keeper` to fix it and re-verify.
   If it is untracked files a build or the harness creates, ask the user to
@@ -146,16 +146,23 @@ points to. Do not take the verifier's chat summary as the verdict.
   a hosted or paid check), ask the user.
 - `PASS` or `PASS+NOTES`: continue. For UI work, have `ux-designer` review the
   verifier's screenshots against the design brief first. Its P0 to P2 findings
-  start a fix round like any other finding.
+  start a fix round like any other finding, carrying any in-scope P3 findings
+  along with them. When a `PASS+NOTES` round still has in-scope P3 findings,
+  run at most one P3-only polish pass on the issue while within the round
+  limit: send those P3 findings to `dev-<issue>` and return to step 3 to
+  re-verify. Any P3 finding that remains after that polish pass stays as a note
+  in the final report and does not block shipping.
 
 Stop after the round limit in `docs/agents/autonomy.md` and escalate to the
 user with a short account of what keeps failing and why.
 
 ### 5. Follow-ups
 
-Collect the P3 findings, unverified risks, and out-of-scope problems from the
-verification record and the developer's handoff. Send them to `spec-writer`
-to draft as issues. It drafts only.
+Collect the unverified risks and out-of-scope problems from the verification
+record and the developer's handoff. Localized in-scope P3 findings stay in the
+final report as notes instead of becoming drafted issues. When there are items
+to draft, send them to `spec-writer` to draft as issues. It drafts only. When
+there are none, skip this step.
 
 ### 6. Ship
 
@@ -196,14 +203,17 @@ One message, as short as the facts allow:
 
 - the PR link and its closing issue's board status, or in a workspace every
   PR with its repository and the merge order from the change note;
-- the verdict, the proof level reached for each behaviour, and where the
-  evidence is;
-- how many rounds it took and what the reviewers caught;
+- the verdict, the proof level reached for each behaviour, where the evidence
+  is, and the passing round's key screenshots from the record's `Screenshots`
+  header (embedded with Markdown image syntax when the host renders local
+  images, or linked by path otherwise);
+- how many rounds it took, what the reviewers caught, and any remaining P3
+  notes;
 - the checks only a person can do, with exact steps (physical device, feel,
   hosted service);
-- the drafted follow-up issues, each with one line, and the question: which
-  should be filed? On the user's answer, resume `spec-writer` to file exactly
-  those.
+- when any follow-ups were drafted, the drafted follow-up issues, each with one
+  line, and the question: which should be filed? On the user's answer, resume
+  `spec-writer` to file exactly those.
 
 Repository worktrees that `start-issue` created inside a workspace worktree
 stay until the user says the PRs merged. Then list them, and have the

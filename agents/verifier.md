@@ -62,7 +62,9 @@ The `proof-standards` skill is loaded above. Apply it to every claim you make.
      afterwards.
    - **Evidence location.** Put every artifact under the evidence directory in
      your brief (inside the git directory, outside the working tree), and
-     confirm it survived the harness cleanup.
+     confirm it survived the harness cleanup. For visual or UI verification,
+     save named PNG screenshots there and list their absolute paths in the
+     record's `Screenshots` header.
    - **The independent review.** At verify-work's "Run the independent code
      review" step, spawn the `reviewer` agent as that subagent, with the brief
      verify-work describes. Leave out your acceptance verdicts. If your own
@@ -81,6 +83,7 @@ The `proof-standards` skill is loaded above. Apply it to every claim you make.
    Verdict: <PASS|PASS+NOTES|FAIL|BLOCKED>
    Blocking: <count of Fail criteria + open P0-P2 findings>
    Patch: <fingerprint from `node .agents/scripts/gate.mjs fingerprint`>
+   Screenshots: <absolute paths of key screenshots in the evidence directory, or none>
    Human-only checks: <list, or none>
    ```
 

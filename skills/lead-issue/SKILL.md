@@ -63,10 +63,18 @@ you start one. An agent you continue keeps the model it started on.
    passing verdict for the exact patch.
 4. Resolve the issue from the link or number the user gave, and read it with
    every comment. When the user gave none, ask.
-5. When `docs/agents/verification.md` names no `verify-<app>` harness, say so
+5. Resolve model selection for this run. If the user's request names models or
+   asks to run all roles on the lead's current model, treat that as a run-level
+   override for every role and helper subagent. Otherwise, when
+   `docs/agents/models.md` sets `Selection` `Mode` to `Ask at issue start`, ask
+   the user once before starting the developer whether to (1) use the lead's
+   current model (`Same as the lead`) for all roles, (2) use the defaults in
+   `docs/agents/models.md`, or (3) pick custom models for this issue. Record
+   any run-level override in `round.md` and pass it in every verifier brief.
+6. When `docs/agents/verification.md` names no `verify-<app>` harness, say so
    once and offer to start the harness keeper first. Without a harness, every
    verifier improvises the drive, and verdicts are weaker.
-6. When the host has a task list, keep one task per step of the loop so the
+7. When the host has a task list, keep one task per step of the loop so the
    user can see where the issue stands.
 
 ## The loop
@@ -148,8 +156,9 @@ Start a new verifier with its brief and:
   unverified claims from the author to audit, never as evidence;
 - for a bug fix, the instruction to reproduce the defect on the base first;
 - the cross-model second opinion's authorization when
-  `docs/agents/autonomy.md` grants it. The verifier chooses the reviewer's
-  model from the `Reviewer` row itself.
+  `docs/agents/autonomy.md` grants it, and any active run-level model override
+  for this issue. Otherwise the verifier chooses the reviewer's model from the
+  `Reviewer` row itself.
 
 Leave out the developer's reasoning, its view of its own work, and yours. The
 verifier reaches its verdict from the evidence alone.
@@ -181,11 +190,12 @@ your choice when you started it.
 
 Then act on the verdict:
 
-- `FAIL`: continue the developer with the failing criteria and every P0, P1
-  and P2 finding, copied word for word with its evidence. Do not soften, merge
-  away or pre-judge a finding. The developer fixes each one or returns a
-  disproof with evidence. A disproof goes to the next verifier as a claim to
-  check, not as a closed finding. Then return to step 3 with the next round.
+- `FAIL`: continue the developer with the failing criteria, every P0, P1 and
+  P2 finding, and every in-scope P3 finding, copied word for word with its
+  evidence. Do not soften, merge away or pre-judge a finding. The developer
+  fixes each one or returns a disproof with evidence. A disproof goes to the
+  next verifier as a claim to check, not as a closed finding. Then return to
+  step 3 with the next round.
 - `BLOCKED`: the verifier could not establish proof. For environment or
   harness drift, start the harness keeper, then verify again. For untracked
   files a build or the harness creates, ask the user to approve adding them to
@@ -194,7 +204,12 @@ Then act on the verdict:
   ask the user.
 - `PASS` or `PASS+NOTES`: continue. For UI work, have the UX designer review
   the verifier's screenshots against the design brief first. Its P0 to P2
-  findings start a fix round like any other finding.
+  findings start a fix round like any other finding, carrying any in-scope P3
+  findings along with them. When a `PASS+NOTES` round still has in-scope P3
+  findings, run at most one P3-only polish pass on the issue while within the
+  round limit: send those P3 findings to the developer and return to step 3 to
+  re-verify. Any P3 finding that remains after that polish pass stays as a note
+  in the final report and does not block shipping.
 
 Stop at the loop limits in `docs/agents/autonomy.md`, the round limit or the
 earlier escalation it names, or after four rounds without the file. Bring the
@@ -202,9 +217,11 @@ user a short account of what keeps failing and why.
 
 ### 5. Follow-ups
 
-Collect the P3 findings, unverified risks, and out-of-scope problems from the
-verification record and the developer's records. Start the spec writer with
-its brief, the run directory and those items. It drafts only.
+Collect the unverified risks and out-of-scope problems from the verification
+record and the developer's records. Localized in-scope P3 findings stay in the
+final report as notes instead of becoming drafted issues. When there are items
+to draft, start the spec writer with its brief, the run directory and those
+items. It drafts only. When there are none, skip this step.
 
 ### 6. Ship, through the developer
 
@@ -253,12 +270,16 @@ Send one message, as short as the facts allow:
 - the pull request link and the closing issue's board status, or in a
   workspace every pull request with its repository and the merge order from
   the change note;
-- the verdict, the proof level reached for each behaviour, and where the
-  evidence is;
-- how many rounds it took and what the reviewers caught;
+- the verdict, the proof level reached for each behaviour, where the evidence
+  is, and the passing round's key screenshots from the record's `Screenshots`
+  header (embedded with Markdown image syntax when the host renders local
+  images, or linked by path otherwise);
+- how many rounds it took, what the reviewers caught, and any remaining P3
+  notes;
 - the checks only a person can do, with exact steps;
-- the drafted follow-up issues, one line each, and the question of which to
-  file. On the user's answer, continue the spec writer to file exactly those.
+- when any follow-ups were drafted, the drafted follow-up issues, one line
+  each, and the question of which to file. On the user's answer, continue the
+  spec writer to file exactly those.
 
 When the developer created repository worktrees inside a workspace worktree,
 they stay until the user says the pull requests merged. Then list them, and

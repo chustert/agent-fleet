@@ -45,7 +45,17 @@ in the report. Do not describe inline work as independent.
 
 Before you start any agent, a helper subagent or a role agent, choose its model
 and effort from `docs/agents/models.md`. The rule is the same for every skill,
-so the same file gives the same choice on every run:
+so the same file gives the same choice on every run.
+
+**Run override and selection mode.** If the user chose models for this run
+(in their prompt, such as asking to use the current model for all roles, or in
+answer to `lead-issue`'s start-of-issue question), apply that override to every
+role and helper subagent in this run instead of the table rows, and pass it in
+any child brief that starts its own subagents. Otherwise read the `Mode` row in
+the `Selection` section of `docs/agents/models.md` (missing means
+`Use defaults`): when `Mode` is `Follow lead`, treat every row as
+`Same as the lead`. When `Mode` is `Use defaults`, or after the user chooses
+the file's defaults under `Ask at issue start`, apply these steps:
 
 1. **Find the row.** A role agent uses its role's row. A helper subagent uses
    the row the skill names; the independent review in `verify-work` and
