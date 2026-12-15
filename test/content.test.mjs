@@ -209,6 +209,19 @@ describe("content", () => {
     assert.deepEqual(found, []);
   });
 
+  test("start-issue saves local issue plans via the shared reference", () => {
+    const refPath = path.join(ROOT, "references/issue-plans.md");
+    assert.ok(fs.existsSync(refPath), "references/issue-plans.md exists");
+    const ref = fs.readFileSync(refPath, "utf8");
+    assert.ok(ref.includes("--git-path info/exclude"), "issue-plans resolves info/exclude via git");
+    assert.ok(ref.includes("check-ignore -q ':/.plans/'"), "issue-plans verifies exclusion");
+    assert.ok(ref.includes("Plan: .plans/<filename>.md"), "issue-plans defines branch description link");
+    const start = fs.readFileSync(path.join(ROOT, "skills/start-issue/SKILL.md"), "utf8");
+    assert.ok(start.includes("../../references/issue-plans.md"), "start-issue links references/issue-plans.md");
+    assert.match(start, /^## Save the local plan file$/m, "start-issue has Save the local plan file section");
+    assert.ok(start.includes("info/exclude"), "start-issue uses info/exclude");
+  });
+
   test("the package ships what the installer reads", () => {
     const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
     for (const entry of ["bin/", "lib/", "skills/", "references/", "agents/"]) assert.ok(pkg.files.includes(entry), entry);

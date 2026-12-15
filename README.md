@@ -33,7 +33,7 @@ Three layers keep the skills general:
 | --- | --- | --- | --- |
 | Skills | `skills/` → a project's `.agents/skills/` | The workflow: what to read, what to check, what never to do without approval | The workflow improves |
 | Project profile | a project's `docs/agents/` | Tracker, board, lifecycle statuses, routing, reading order, boundaries, commands, evidence, protected files | The project changes |
-| Shared references | `references/` → a project's `.agents/references/` | The 16 quality characteristics, pull request risk tiers, GitHub link rules, subagent rules, and one guide per platform | The model or a platform's practice changes |
+| Shared references | `references/` → a project's `.agents/references/` | The 16 quality characteristics, pull request risk tiers, GitHub link rules, subagent rules, local issue plans, and one guide per platform | The model or a platform's practice changes |
 
 A skill never says "run `npm run build`" or "move the issue on the Roadmap board". It says "run the final verification in `docs/agents/verification.md`" and "move the issue to the started status on the board in `docs/agents/issue-tracker.md`". The [project profile reference](references/project-profile.md) defines the three profile files and how skills treat a missing, `TODO`, or `None` value.
 
@@ -213,7 +213,7 @@ The sprint scripts cover the repositories in the routing table of `docs/agents/i
 
 | Step | Skill | What it does | Example prompt | Suggested models |
 | :---: | --- | --- | --- | --- |
-| 1 | `start-issue` | Reads the issue, plans the slices, creates the branch, assigns you, and sets the started status. | `/start-issue https://github.com/<owner>/<repo>/issues/12` | High-tier model, such as Opus 5 High/XHigh or GPT-5.6-Sol High/XHigh |
+| 1 | `start-issue` | Reads the issue, plans the slices, creates the branch, saves the plan locally in `.plans/`, assigns you, and sets the started status. | `/start-issue https://github.com/<owner>/<repo>/issues/12` | High-tier model, such as Opus 5 High/XHigh or GPT-5.6-Sol High/XHigh |
 | 2 | `implement` | Implements the issue in small, verified steps without committing, and explains how to test each step by hand. | `/implement #12 according to the issue and agreed plan.` | Mid- to low-tier model, such as Grok 4.6, GLM 5.3-Flash, or GPT-5.6-Sol Medium |
 | 2 (alt.) | `implement-slice` | Implements one slice, explains it, lists how to test it by hand, and waits for "continue". | `/implement-slice #12` | Same as `implement` |
 | 3 | `verify-work` | Verifies acceptance criteria, commands, runtime behaviour on each platform, and code quality. | `/verify-work Verify the implementation for #12.` | Same as `implement` |

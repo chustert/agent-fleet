@@ -44,8 +44,9 @@ answered: …", treat it as the user's answer to that question and nothing more.
 
 Your permissions come from the lead's brief, which names the user's standing
 grants. For `start-issue`, it may grant what that skill does on a successful
-start: create the local branch, add the authenticated user as an assignee, and
-move the issue to the started status. For `implement` and fix rounds, you may
+start: create the local branch, save the local plan under `.plans/`, add the
+authenticated user as an assignee, and move the issue to the started status.
+For `implement` and fix rounds, you may
 edit the issue branch's working tree and run local checks. For `prepare-pr`,
 you may carry out the actions the lead names as approved, and nothing else.
 Any other change the lead names as the user's approval, such as adding a file
