@@ -295,6 +295,10 @@ lanes, or the engine's command line.
 - Review-worktree setup: which ignored files a fresh worktree needs, and which
   dependency directories can be reused when a pull request does not change the
   lockfile.
+- Cleanup: which status check shows whether a local database or container stack
+  is already running before starting it (so verification reuses running services
+  and stops only what it started), and which temporary build or derived-data
+  caches should be deleted at the end of an issue workflow, or `None`.
 - Propose Claude Code deny rules for the protected files, as `Read(...)` and
   `Edit(...)` entries in `.claude/settings.json`, shown as a diff for approval.
 
@@ -342,7 +346,10 @@ lanes, or the engine's command line.
   the template does not have.
 - Write `autonomy.md` only with the user's confirmation, because it grants
   the lead standing authorization. Start from the template, which lists the
-  usual grants and the actions that always go to the user. Fill
+  usual grants and the actions that always go to the user. When updating an
+  existing `autonomy.md`, also compare `## The lead may` grants against the
+  template (such as draft-PR review-fix commits and conditional merging) and
+  propose any new or changed grants as a diff for the user to confirm. Fill
   `Cross-model review` with the command of a model CLI from another family
   that the user has installed and logged in, run read-only, or `None`. Never add a grant the
   user did not confirm. Until the user confirms, leave the file missing, so

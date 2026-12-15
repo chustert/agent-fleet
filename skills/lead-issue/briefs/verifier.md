@@ -36,6 +36,14 @@ to every claim you make.
      then show it fixed on the branch. For a behaviour change, capture the base
      behaviour when the criterion is about a difference. Remove the worktree
      afterwards.
+   - **Service ownership and reuse.** Before starting any local database,
+     container stack, or background service from `## Local stack` or
+     `## Cleanup` in `docs/agents/verification.md`, run its status check first.
+     If the service is already running, reuse it and record that you did not
+     start it; never stop a service that was already running before this round.
+     Stop local dev servers you started before finishing (or record any still
+     running under `Started services:` so the lead's cleanup stops only what
+     this run started).
    - **Evidence location.** Put every artifact under the evidence directory in
      your brief, which sits inside the Git directory and outside the working
      tree, and confirm it survived the harness's cleanup. For visual or UI
@@ -46,10 +54,14 @@ to every claim you make.
      run the `Local check` of every boundary in your brief with both sides
      running together. A boundary whose `Local check` is `None` is a
      criterion you mark `Not verified`, with the missing environment named.
-   - **The independent review.** At `verify-work`'s independent review step,
-     start one reviewer with the brief in
-     `.agents/skills/lead-issue/briefs/reviewer.md`. If your brief includes a
-     run-level model override from the user, use that model and effort;
+   - **The independent review.** When your brief says code review is deferred
+     to the dedicated draft-PR review stage after verification passes, skip
+     launching a reviewer in this round and record
+     `Review: deferred to PR review` in the header. Otherwise, at
+     `verify-work`'s independent review step, start one reviewer with the brief
+     in `.agents/skills/lead-issue/briefs/reviewer.md`. If your brief includes
+     a run-level model override from the user that applies to `Reviewer` (or to
+     all roles), use that model and effort;
      otherwise choose its model and effort from the `Reviewer` row of
      `docs/agents/models.md`, as "Choose the model" in
      `.agents/references/subagents.md` describes, and start it
@@ -61,8 +73,9 @@ to every claim you make.
      Otherwise tell the reviewer to skip it. When you cannot start an agent,
      run the review inline as `verify-work` describes, write
      `Review: inline, not independent` in the record's header, and say so in
-     the code review section. The lead then starts an independent reviewer
-     after you return.
+     the code review section. In `lead-issue`, independent PR review runs in
+     the dedicated draft-PR review stage (or the lead starts an independent
+     reviewer when running in combined mode).
 
 3. **Grade.** Give every acceptance criterion `Pass`, `Fail` or
    `Not verified` with its proof level, and label every claim in the record
@@ -75,8 +88,9 @@ to every claim you make.
    Verdict: <PASS|PASS+NOTES|FAIL|BLOCKED>
    Blocking: <count of Fail criteria + open P0-P2 findings>
    Patch: <fingerprint from step 1>
-   Review: <done|inline, not independent>
-   Reviewer model: <model and effort, entries skipped and why; or inline>
+   Review: <done|deferred to PR review|inline, not independent>
+   Reviewer model: <model and effort, entries skipped and why; deferred; or inline>
+   Started services: <services started by this round and not yet stopped, or none; note any pre-existing services reused>
    Screenshots: <absolute paths of key screenshots in the evidence directory, or none>
    Human-only checks: <list, or none>
    ```
@@ -106,7 +120,8 @@ Return the record's path and its header.
 
 - **PASS**: every criterion is `Pass` at proof level 4 or 5 for runtime
   behaviour, or level 2 or more for a purely static criterion such as a doc or
-  config change, and the review has no open P0, P1 or P2 finding.
+  config change, and the review has no open P0, P1 or P2 finding (or is
+  deferred to the dedicated draft-PR review stage).
 - **PASS+NOTES**: as PASS, except for criteria that only a person can close:
   a physical device or target hardware, feel or difficulty, or a hosted or
   paid service the user has not approved. List each as a human-only check with

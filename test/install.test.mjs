@@ -387,7 +387,8 @@ describe("agent team", () => {
     assert.ok(exists(project, ".claude/automations/README.md"));
     assert.equal(read(project, ".claude/agent-memory-local/.gitignore"), "*\n!.gitignore\n");
     assert.match(hookCommands(settings()), /gate\.mjs hook bash-guard/);
-    assert.ok(settings().permissions.deny.includes("Bash(gh pr merge *)"));
+    assert.ok(settings().permissions.ask.includes("Bash(gh pr merge *)"));
+    assert.ok(settings().permissions.deny.includes("Bash(git push --force *)"));
     assert.ok(JSON.parse(read(project, checks.MANIFEST)).settings.owned.length > 10);
     assert.match(checks.findBlock(read(project, "AGENTS.md")), /claude --agent engineering-lead/);
     assert.match(output, /create [^\n]*docs\/agents\/autonomy\.md/);
@@ -411,14 +412,14 @@ describe("agent team", () => {
   test("the team's settings merge with the project's own, and leave with Claude Code", async () => {
     write(project, ".claude/settings.json", JSON.stringify({
       model: "opus",
-      permissions: { allow: ["Bash(npm test)"], deny: ["Bash(gh pr merge *)"] },
+      permissions: { allow: ["Bash(npm test)"], deny: ["Bash(git push --force *)"] },
       hooks: { PostToolUse: [{ matcher: "Edit", hooks: [{ type: "command", command: "npm run lint" }] }] },
     }, null, 2));
     assert.equal((await install()).code, 0);
     let merged = settings();
     assert.equal(merged.model, "opus");
     assert.ok(merged.permissions.allow.includes("Bash(npm test)"));
-    assert.equal(merged.permissions.deny.filter((rule) => rule === "Bash(gh pr merge *)").length, 1);
+    assert.equal(merged.permissions.deny.filter((rule) => rule === "Bash(git push --force *)").length, 1);
     assert.match(hookCommands(merged), /npm run lint/);
     assert.match(hookCommands(merged), /hook verifier-stop/);
     const again = await install();
@@ -428,7 +429,7 @@ describe("agent team", () => {
     assert.equal(code, 0, output);
     merged = settings();
     assert.equal(merged.model, "opus");
-    assert.deepEqual(merged.permissions, { allow: ["Bash(npm test)"], deny: ["Bash(gh pr merge *)"] });
+    assert.deepEqual(merged.permissions, { allow: ["Bash(npm test)"], deny: ["Bash(git push --force *)"] });
     assert.doesNotMatch(hookCommands(merged), /gate\.mjs/);
     assert.match(hookCommands(merged), /npm run lint/);
     assert.equal(exists(project, ".claude/agents"), false);
@@ -1810,11 +1811,12 @@ describe("versions and profile settings", () => {
     const last = component.rows.at(-1)[0];
     const section = (heading, lines) => `${heading}\n\n| Setting | Value |\n| --- | --- |\n${lines.join("\n")}\n\n`;
     const local = ["| Services | A database in a container |", "| Health check | A request to the local API |"];
+    const cleanup = ["| Service status check before start | None |", "| Build caches to remove | None |"];
     const own = section("## Web (`web/`)", rows) + section("## Worker (`worker/`)", rows.slice(0, -1))
-      + section("## Local stack", local) + section("## Release notes", ["| Owner | The release manager |"]);
+      + section("## Local stack", local) + section("## Cleanup", cleanup) + section("## Release notes", ["| Owner | The release manager |"]);
     assert.deepEqual(missingSettings(verification, own).rows, [{ name: last, component: "Worker (`worker/`)" }]);
     const nested = "## Components\n\n" + section("### Web (`web/`)", rows) + section("### Worker (`worker/`)", rows.slice(0, -1))
-      + section("### Local stack", local);
+      + section("### Local stack", local) + section("## Cleanup", cleanup);
     assert.deepEqual(missingSettings(verification, nested).rows, [{ name: last, component: "Worker (`worker/`)" }]);
   });
 
@@ -1822,10 +1824,15 @@ describe("versions and profile settings", () => {
     const rows = (missing) => missing.rows.map((row) => row.name);
     assert.ok(rows(missingSettings(template("issue-tracker.md"), "")).includes("Default repository"));
     assert.ok(rows(missingSettings(template("verification.md"), "")).includes("Platform"));
+    assert.ok(rows(missingSettings(template("verification.md"), "")).includes("Service status check before start"));
+    assert.ok(rows(missingSettings(template("verification.md"), "")).includes("Build caches to remove"));
+    assert.ok(rows(missingSettings(template("models.md"), "")).includes("Planner"));
+    assert.ok(rows(missingSettings(template("autonomy.md"), "")).includes("Verification rounds"));
+    assert.ok(rows(missingSettings(template("autonomy.md"), "")).includes("Review rounds"));
     const boundary = missingSettings(template("domain.md"), "| Boundary |\n| --- |\n");
     assert.ok(boundary.columns.some((column) => column.name === "Producer"));
     assert.deepEqual(missingSettings(template("domain.md"), "# Domain\n").tables, ["Boundaries"]);
-    for (const name of ["issue-tracker.md", "domain.md", "verification.md"]) {
+    for (const name of ["issue-tracker.md", "domain.md", "verification.md", "autonomy.md", "models.md"]) {
       assert.deepEqual(missingSettings(template(name), template(name)), { rows: [], columns: [], tables: [] }, name);
     }
   });

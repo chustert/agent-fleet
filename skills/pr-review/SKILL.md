@@ -17,10 +17,12 @@ conversation planned, wrote, or debugged the code under review, run the review
 in a subagent, following the [subagent rules](../../references/subagents.md),
 on a model from the `Reviewer` row of `docs/agents/models.md`, chosen as those
 rules describe. The brief gives the scope and the requirement sources, but not
-the reasons the code was written as it was. For a pull request, the subagent returns the
-report and you post it as `Publish the GitHub PR report` describes. When the
-host cannot start a subagent, review inline and state in the report that the
-review was not independent.
+the reasons the code was written as it was. Do not read any local `.plans/`
+file (see [local issue plans](../../references/issue-plans.md)), because it
+holds author rationale and progress logs. For a pull request, the subagent
+returns the report and you post it as `Publish the GitHub PR report` describes.
+When the host cannot start a subagent, review inline and state in the report
+that the review was not independent.
 
 For a GitHub pull request, reading its metadata and patch and posting one final
 report comment are part of the requested review workflow. Do not approve, request

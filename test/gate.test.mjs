@@ -375,14 +375,24 @@ describe("verification gate", { skip: process.platform === "win32" }, () => {
     // lets each of these through, and the wrapper refuses them where they run or for the repository they name.
     const script = path.join(dir, "open.sh");
     const mutation = path.join(dir, "mutation.json");
+    const mergeMutation = path.join(dir, "merge-mutation.json");
+    const autoMergeMutation = path.join(dir, "automerge-mutation.json");
+    const enqueueMutation = path.join(dir, "enqueue-mutation.json");
     const status = path.join(dir, "status.json");
     fs.writeFileSync(status, JSON.stringify({ state: "success", context: "agent-fleet/verdict" }));
     const escaped = path.join(dir, "escaped.json");
     fs.writeFileSync(escaped, '{"state":"success","context":"agent-fleet\\/verdict"}');
     fs.writeFileSync(mutation, JSON.stringify({ query: "mutation { createPullRequest(input: {}) { clientMutationId } }" }));
+    fs.writeFileSync(mergeMutation, JSON.stringify({ query: "mutation { mergePullRequest(input: {}) { clientMutationId } }" }));
+    fs.writeFileSync(autoMergeMutation, JSON.stringify({ query: "mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }" }));
+    fs.writeFileSync(enqueueMutation, JSON.stringify({ query: "mutation { enqueuePullRequest(input: {}) { clientMutationId } }" }));
     for (const command of [
       `cd ${other} && gh pr create --title t`,
       `(cd ${other} && gh pr ready)`,
+      `cd ${other} && gh pr merge`,
+      `cd ${other} && gh pr merge --squash 7`,
+      `cd ${other} && gh pr merge -m --body --disable-auto`,
+      `cd ${other} && gh pr merge -r --subject --disable-auto`,
       `D=${other}; cd $D; gh pr create -t t`,
       `sh -c 'cd ${other}; gh pr create -t t'`,
       `cd ${other} && echo "pr create -t t" | xargs gh`,
@@ -394,16 +404,45 @@ describe("verification gate", { skip: process.platform === "win32" }, () => {
       "gh pr create --title t --head feature/1-test --head unverified",
       "gh pr ready 8",
       "gh pr ready https://github.com/o/r/pull/7",
+      "gh pr merge 8",
+      "gh pr merge -m 8",
+      "gh pr merge -r 8",
+      "gh pr merge https://github.com/o/r/pull/7",
+      "gh pr merge -m https://github.com/o/r/pull/7",
+      "gh pr merge -r https://github.com/o/r/pull/7",
+      "gh pr merge -m --repo=o/r",
+      "gh pr merge -r --repo=o/r",
+      "gh pr merge -mRother/repo 7",
+      "gh pr merge -m=t --repo=other/repo 7",
+      "gh pr merge -d=F --repo=other/repo 7",
+      "gh pr create -f=t --repo=other/repo --title t",
+      "gh pr create --head feature/1-test -f=t --head=unverified --title t",
+      `cd ${other} && gh pr merge -mt --disable-auto`,
+      `cd ${other} && gh pr merge -mb --disable-auto`,
+      `cd ${other} && gh pr merge -mt--disable-auto`,
+      `cd ${other} && gh pr merge --disable-auto=f`,
+      `cd ${other} && gh pr merge --disable-auto=F`,
+      `cd ${other} && gh pr merge --disable-auto --disable-auto=false 7`,
+      `cd ${other} && gh pr create -d=false --title t`,
+      `cd ${other} && gh pr create -fd=false --title t`,
+      `cd ${other} && gh pr create --draft --draft=false --title t`,
+      `cd ${other} && gh pr create -d --draft=false --title t`,
+      `cd ${other} && gh pr create --draft -fd=false --title t`,
+      `cd ${other} && gh pr ready --undo --undo=false 7`,
       `cd ${other} && X=edit; gh pr $X 7 --base main`,
       `cd ${other} && gh pr edit 7 -Bmain`,
       // gh reads `--draft` here as the title, so this opens a ready pull request.
       `cd ${other} && gh pr create --title --draft`,
+      `cd ${other} && gh pr create -ft --draft`,
       "A=api; gh $A repos/o/r/pulls -f title=t -f head=x",
       // A GraphQL request from a file, which the hook can't read and the wrapper can.
       `A=api; gh $A graphql --input ${mutation}`,
       `A=api; gh $A --input ${mutation} graphql`,
       `A=api; gh $A graphql -F query=@${mutation}`,
       `A=api; cat ${mutation} | gh $A graphql --input -`,
+      `A=api; gh $A graphql --input ${mergeMutation}`,
+      `A=api; gh $A graphql --input ${autoMergeMutation}`,
+      `A=api; gh $A graphql --input ${enqueueMutation}`,
       // The verdict's status, which only gate.mjs posts, after checking the verdict.
       "gh api repos/o/r/statuses/abc123 -f state=success -f context=agent-fleet/verdict",
       `gh api -X POST repos/o/r/statuses/abc123 --input ${status}`,
@@ -419,8 +458,18 @@ describe("verification gate", { skip: process.platform === "win32" }, () => {
       "gh pr new --title t",
       "gh prc --title t",
       "gh pr ready 7",
+      "gh pr merge",
+      "gh pr merge 7",
+      "gh pr merge -m 7",
+      "gh pr merge -r 7",
+      "gh pr merge --squash --subject 'Ship verified PR' 7",
+      "gh pr merge -mt 'Ship it' 7",
+      `cd ${other} && gh pr merge --disable-auto 7`,
+      `cd ${other} && gh pr merge --disable-auto=true 7`,
+      `cd ${other} && gh pr merge --disable-auto=false --disable-auto 7`,
       "gh pr create --title t --body \"$(cat <<'EOF'\nAll \"done\" (see step 2); run:\n```sh\nnpm test\n```\nEOF\n)\"",
       `cd ${other} && gh pr create --draft --title t`,
+      `cd ${other} && gh pr create -d=true --title t`,
       `cd ${other} && gh issue view 3`,
     ]) {
       session.opens(repo, command);
@@ -601,6 +650,18 @@ describe("verification gate", { skip: process.platform === "win32" }, () => {
     for (const command of [
       "gh pr create --draft --title t && gh pr ready",
       "gh pr ready 99; gh pr ready 1 --undo",
+      "gh pr merge",
+      "gh pr merge 7 --squash",
+      "gh pr merge --disable-auto=f",
+      "gh pr merge --disable-auto=F",
+      "gh pr merge --disable-auto --disable-auto=false 7",
+      "gh pr create --draft --draft=false --title t",
+      "gh pr create -d --draft=false --title t",
+      "gh pr create -d=false --title t",
+      "gh pr ready --undo --undo=false 7",
+      'gh api graphql -f query="mutation { mergePullRequest(input: {}) { clientMutationId } }"',
+      'gh api graphql -f query="mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }"',
+      'gh api graphql -f query="mutation { enqueuePullRequest(input: {}) { clientMutationId } }"',
       "gh -R o/r pr create --title t",
       'gh pr create --title t --body "see -d flag"',
       "cd sub && gh pr create -t x -b y",
@@ -828,6 +889,8 @@ describe("verification gate in a workspace", { skip: process.platform === "win32
       [ws, "gh pr create -Racme/a -Hfeature/7-across --title t"],
       [child("b"), "cd ../a && gh pr ready 7"],
       [child("a"), "gh pr ready https://github.com/acme/a/pull/7"],
+      [child("a"), "gh pr merge 7"],
+      [ws, "gh pr merge --repo acme/a -m 7"],
       [child("a"), "gh pr create --title t --body 'Part of https://github.com/acme/b/pull/2'"],
       [child("a"), "gh pr create --title t --body \"$(cat <<'EOF'\nA \"quoted\" body (with a paren; and a semicolon)\nEOF\n)\""],
     ]) {
@@ -839,11 +902,14 @@ describe("verification gate in a workspace", { skip: process.platform === "win32
       [ws, "gh pr create --repo acme/a --repo acme/c --title t", "gh uses the last --repo"],
       [child("a"), "GH_REPO=acme/c gh pr create --title t", "GH_REPO names another repository"],
       [child("a"), "gh pr ready 8", "another branch's pull request"],
+      [child("a"), "gh pr merge -m 8", "merge another branch's pull request with -m"],
       [child("a"), "gh pr ready https://github.com/acme/c/pull/7", "a URL of another repository"],
       [child("a"), "gh pr edit https://github.com/acme/c/pull/7 --base main", "retarget by URL elsewhere"],
       [ws, "cd b && gh pr create --title t", "b is not pushed"],
+      [ws, "cd b && gh pr merge 7", "b is not pushed"],
       [child("a"), "cd ../b && gh pr create --title t", "b is not pushed, whatever a's state"],
       [ws, "cd c && gh pr create --title t", "c is not a member, and has no verdict of its own"],
+      [ws, "gh pr merge --repo acme/c 7", "c is not a member"],
       [ws, "gh pr create --title t", "the workspace repository is not a member"],
     ]) {
       assert.equal(session.holdsPr(cwd, command), "wrapper", `${command}: ${why}`);

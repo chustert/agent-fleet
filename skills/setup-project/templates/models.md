@@ -10,8 +10,8 @@ Write each entry as `<model>, <effort>`, such as `<model name> <version>, High`,
 
 Controls how `lead-issue` picks models at the start of an issue, and how pinned rows behave across skills. A missing `Selection` section means `Use defaults`.
 
-- `Use defaults`: follow the `Roles` and `Helper subagents` tables below without asking. Still honours an explicit model override the user states when starting a run.
-- `Ask at issue start`: at the start of `lead-issue`, before launching the first agent, ask the user once whether to run all roles on the lead's current model (`Same as the lead`), use the defaults in this file, or pick custom models for this issue.
+- `Use defaults`: follow the `Roles` and `Helper subagents` tables below without asking. Still honours explicit all-role or per-role model overrides the user states when starting a run.
+- `Ask at issue start`: at the start of `lead-issue`, before launching the first agent, ask the user once whether to run all roles on the lead's current model (`Same as the lead`), use the defaults in this file, or pick custom models per role for this issue.
 - `Follow lead`: start every role and helper subagent on `Same as the lead`, ignoring pinned rows unless the user explicitly asks for other models for the run.
 
 | Setting | Value |
@@ -20,10 +20,11 @@ Controls how `lead-issue` picks models at the start of an issue, and how pinned 
 
 ## Roles
 
-`Reviewer` is also the row for the independent review that `verify-work` and `pr-review` run in a subagent.
+`Planner` runs `start-issue`. `Developer` runs `implement`, fix rounds, `prepare-pr`, and authorized merges. `Verifier` runs `verify-work`. `Reviewer` runs `pr-review` (both as the dedicated PR review stage in `lead-issue` and as the independent review subagent in standalone `verify-work` and `pr-review`).
 
 | Role | Models, first available wins |
 | --- | --- |
+| Planner | Same as the lead |
 | Developer | Same as the lead |
 | Verifier | Same as the lead |
 | Reviewer | Same as the lead |

@@ -2,7 +2,7 @@
 
 A set of agent skills, and a Claude Code agent team that runs them, for building software through one workflow: plan an issue, start it, implement it in reviewable slices, verify it, open a pull request, and review it. The skills work in any project and with any coding agent, whether the project is a web app, an iOS or Android app, a game, a back-end service, a library, or a mix of these in one repository or several.
 
-With Claude Code, the installation also brings [the agent team](#the-agent-team): you talk to one engineering lead, which hands issues to a developer, has every round proven by a fresh verifier that never saw the code being written, and opens the pull request only once a verdict covers the exact patch.
+With Claude Code, the installation also brings [the agent team](#the-agent-team): you talk to one engineering lead, which starts a planner for `start-issue`, hands implementation to a developer, has every verification round proven by a fresh verifier that never saw the code being written, opens a draft pull request for an independent reviewer, marks it ready or merges only once a verdict covers the exact patch, and always runs cleanup before finishing.
 
 agent-fleet grew out of skill-fleet and replaces it. An update [takes over a skill-fleet installation](#moving-from-skill-fleet) in place.
 
@@ -90,7 +90,7 @@ It never changes an existing `docs/agents/` file and writes nothing else there. 
 
 With Claude Code chosen, the installer also writes the agent team, unless the installation leaves it out:
 
-- `.claude/agents/`: the eight agent definitions;
+- `.claude/agents/`: the nine agent definitions;
 - `.claude/automations/`: optional routine prompts and a GitHub Actions template, described in its `README.md`;
 - `.claude/agent-memory-local/.gitignore`: keeps the agents' per-machine memory out of Git;
 - `.claude/settings.json`: the team's permission rules and hooks, merged in entry by entry. Your own settings stay as they are, an entry you already had stays yours, and the manifest records the entries the installer added, so dropping Claude Code removes only those. An entry of the team's that you remove by hand stays out on later updates, until `--force` restores it. These settings apply to every Claude Code session in the project, not only the team's: no session can push the default branch or mark a pull request ready without a passing verdict.
@@ -224,9 +224,9 @@ The sprint scripts cover the repositories in the routing table of `docs/agents/i
 
 | Skill | What it does | Example prompt | Suggested models |
 | --- | --- | --- | --- |
-| `lead-issue` | Leads one issue through the whole task workflow from your conversation, which only organises. It starts a developer, a fresh verifier for every round, and an independent reviewer as agents of their own, passes findings back word for word, and has the developer open the pull request only when a passing verdict covers the exact patch. | `/lead-issue https://github.com/<owner>/<repo>/issues/12` | High-tier model, such as Opus 5 High or GPT-5.6-Sol High |
+| `lead-issue` | Leads one issue through the whole task workflow from your conversation, which only organises. It groups the issue's threads when the host supports it, starts a planner for `start-issue`, a developer for `implement` and pull requests, fresh verifiers for runtime proof, and a reviewer on the draft pull request (continued across follow-up review rounds), merges when fully proven or after your practical testing, and always runs cleanup before finishing. | `/lead-issue https://github.com/<owner>/<repo>/issues/12` | High-tier model, such as Opus 5 High or GPT-5.6-Sol High |
 
-`lead-issue` works in any coding tool, because it starts each role the way the tool allows: as a subagent, as a separate thread such as a delegated task in T3 Code, or, when the tool has neither, as a brief file you open in a new session. The role briefs live in `skills/lead-issue/briefs/`, and every agent leaves its records in the run directory inside the repository's Git directory, which all worktrees share. `docs/agents/autonomy.md` decides which approval gates the lead answers for you. Without it, the lead asks at every gate.
+`lead-issue` works in any coding tool, because it starts each role the way the tool allows: as a subagent, as a separate thread such as a delegated task in T3 Code (grouped under `Issue #<number> - <title>` when the host supports thread groups), or, when the tool has neither, as a brief file you open in a new session. The role briefs live in `skills/lead-issue/briefs/`, the planner saves the working plan under `.plans/`, and every agent leaves its records in the run directory inside the repository's Git directory, which all worktrees share. `docs/agents/autonomy.md` decides which approval gates the lead answers for you, the verification and review round limits, and whether fully proven pull requests may merge automatically. Without it, the lead asks at every gate. Before every final message, including blockers and round-limit stops, the lead runs cleanup: stopping only services it started, deleting configured build caches from `docs/agents/verification.md`, removing a merged issue worktree, and reporting free disk space.
 
 In a workspace of several repositories, `start-issue` creates each affected repository's branch as a worktree inside the workspace's worktree, at the same path as in the main checkout, so a T3 Code worktree thread gets the child repositories it needs and parallel issues don't share one checkout. The lead names those repositories to the gate, the verifier checks each one and then every boundary's `Local check`, and the developer opens one pull request per repository, linked to the umbrella issue, in the merge order the change note gives.
 
@@ -238,9 +238,12 @@ Every verifier records its verdict with the gate, on whatever model and tool it 
 
 | Role | Models, first available wins |
 | --- | --- |
+| Planner | Same as the lead |
+| Developer | Same as the lead |
 | Verifier | GPT-5.6-Sol, XHigh; then Opus 5, XHigh |
 | Reviewer | GPT-5.6-Sol, XHigh; then Opus 5, High |
-| Developer | Same as the lead |
+
+You can also override all roles or specific roles right in your prompt when invoking `lead-issue` (for example, naming a model and effort for implementation, verification, and PR review while unspecified roles fall back to `docs/agents/models.md`).
 
 Every skill that starts an agent applies the same rule, which "Choose the model" in `references/subagents.md` defines. It reads which models and efforts the tool can start right now, takes the first entry on that list, and never swaps in a model or effort the row doesn't name. When nothing on the list is available, a row ending in `Same as the lead` falls back to the model of the conversation that starts the agent, and any other row stops and asks you. The record of each round names the model that ran and why earlier entries were skipped.
 
@@ -265,14 +268,16 @@ Then say what you want: "work on #42", "file an issue: the export times out on l
 ```mermaid
 flowchart TD
     you([You]) <--> lead[engineering-lead]
-    lead -->|start-issue, implement| dev[developer<br/>resumed each round]
+    lead -->|start-issue| plan[planner<br/>branch + .plans/]
+    lead -->|implement, fixes| dev[developer<br/>resumed each round]
     lead -->|design brief, visual review| ux[ux-designer]
     lead -->|fresh every round| ver[verifier<br/>verify-work + verify-app harness]
-    ver -->|independent review| rev[reviewer<br/>pr-review + second model]
     ver -->|verdict for the exact patch| gate[(gate.mjs)]
+    lead -->|prepare-pr --draft| draft[draft pull request]
+    lead -->|pr-review, resumed on fixes| rev[reviewer<br/>pr-review + second model]
     lead -->|findings, verbatim| dev
     lead -->|follow-ups, triaged bugs| spec[spec-writer]
-    lead -->|prepare-pr| pr[ready pull request]
+    lead -->|publish + gh pr ready| pr[ready pull request]
     gate -.->|hook refuses a ready PR without a passing verdict| pr
     lead --> hk[harness-keeper]
     lead --> tri[triage]
@@ -280,10 +285,11 @@ flowchart TD
 
 | Agent | Runs | Notes |
 | --- | --- | --- |
-| `engineering-lead` | `prepare-pr`, and the user's side of `align-issue` | The only agent you talk to. Coordinates, never edits code, never judges work proven |
-| `developer` | `start-issue`, `implement`, `tdd`, `diagnosing-bugs`, `cross-boundary-contract` | One per issue, resumed for every fix round so it keeps its context |
+| `engineering-lead` | `prepare-pr`, conditional merge, cleanup, and the user's side of `align-issue` | The only agent you talk to. Coordinates, never edits code, never judges work proven |
+| `planner` | `start-issue`, `cross-boundary-contract` | One per issue. Creates the branch, saves `.plans/`, and writes `start.md` |
+| `developer` | `implement`, `tdd`, `diagnosing-bugs` | One per issue, resumed for every verification and review fix round so it keeps its context |
 | `verifier` | `verify-work` with the `verify-<app>` harness, `proof-standards` | A new one every round, briefed without the developer's reasoning. Reproduces bugs on the base first. The only agent that can record a verdict |
-| `reviewer` | `pr-review`, plus a second opinion from another model family | Spawned by the verifier as `verify-work`'s independent review |
+| `reviewer` | `pr-review`, plus a second opinion from another model family | Reviews the draft pull request after verification passes; resumed across follow-up review rounds on the same PR |
 | `spec-writer` | `to-spec`, `create-issue` | Drafts issues; files them only after you approve, and each filing still asks you |
 | `ux-designer` | Design briefs and visual review | For issues that change what a user sees |
 | `harness-keeper` | `create-verification-harness`, `maintain-verification-harness` | Builds and audits the harness |
@@ -293,11 +299,11 @@ flowchart TD
 
 The design follows pstack's approach to verifying agent work: the agent that wrote the code never decides that it works, proof comes from driving the real app through a maintained harness, and a verdict covers one exact patch.
 
-1. A fresh verifier runs `verify-work`, drives the changed features through the project's `verify-<app>` harness, and asks the reviewer for an independent review. It records `PASS`, `PASS+NOTES`, `FAIL`, or `BLOCKED` with `.agents/scripts/gate.mjs`: the team's `verifier` agent through its hooks, and any other verifier, such as one `lead-issue` starts in any tool, with the key of the round `gate.mjs round open` started for it.
+1. A fresh verifier runs `verify-work` and drives the changed features through the project's `verify-<app>` harness, deferring PR code review to the draft pull request stage (or running it inline in combined mode). It records `PASS`, `PASS+NOTES`, `FAIL`, or `BLOCKED` with `.agents/scripts/gate.mjs`: the team's `verifier` agent through its hooks, and any other verifier, such as one `lead-issue` starts in any tool, with the key of the round `gate.mjs round open` started for it. After verification passes, the lead opens a draft pull request and starts an independent reviewer (resumed across follow-up review rounds); if review fixes change code, a fresh verifier re-verifies the final committed patch before marking ready.
 2. The verdict is tied to the patch's `git patch-id --verbatim` fingerprint, taken when the verifier starts. Any later edit needs a new verdict; a clean rebase keeps it.
 3. `gate.mjs publish` posts a passing verdict to GitHub as the `agent-fleet/verdict` status of the pushed commit. It checks first that the verdict passes for that commit, and that the pull request's patch against its base branch is the verified one. A status belongs to one commit, so after any later push the pull request has none until a new round verifies the new patch. For the same reason, a pull request retargeted on GitHub to another base keeps the status of its commit, while the gate refuses `gh pr edit --base` when the new base gives another patch. To have GitHub hold every pull request until then, make `agent-fleet/verdict` a required status check for the default branch in the repository's branch protection or rulesets. Do this where every pull request comes through the agents: a person's pull request has no verdict, and needs someone allowed to bypass the rule to merge it.
 4. On `FAIL`, the lead passes the findings verbatim to the developer, and a new verifier checks the next round. After the round limit, the lead asks you.
-5. A hook refuses `gh pr create` and `gh pr ready`, however they're phrased, unless the latest verdict passes for the committed and pushed patch. Draft pull requests stay open to all, so CI can run early. The hook reads a command's text against the directory the session is in. Wrappers named `git` and `gh`, which a session-start hook writes into the repository's Git directory and puts first on `PATH`, check the same commands again when they run: a pull request command in the repository it runs in or names with `--repo`, and a push by the branches Git is about to update.
+5. A hook refuses `gh pr create`, `gh pr ready`, and `gh pr merge`, however they're phrased, unless the latest verdict passes for the committed and pushed patch. Draft pull requests stay open to all, so CI and PR review can run early. The hook reads a command's text against the directory the session is in. Wrappers named `git` and `gh`, which a session-start hook writes into the repository's Git directory and puts first on `PATH`, check the same commands again when they run: a pull request command in the repository it runs in or names with `--repo`, and a push by the branches Git is about to update.
 6. In a workspace that holds several independent repositories, `gate.mjs workspace set` names the repositories an issue changes. One verdict then covers each of their patches, and a ready pull request in any of them needs every one to still match. The wrappers judge each command in the repository it acts on, whether it runs there, as `cd <repository> && gh pr create`, or names it from the workspace root, as `gh pr create --repo <owner>/<name>`. So a verdict for one repository can't let another's pull request through, and no repository's default branch can be pushed. A session without the wrappers can't push or open a pull request in a workspace.
 7. Hooks in the verifier's and reviewer's definitions keep them from editing the checkout, writing to Git or GitHub, or spawning anything but their reviewers. Where the gate's hooks run, only a verifier can record a verdict: the team's verifier through its hooks, and the agent that opened a round can't record with its key. These are guardrails against mistakes and shortcuts, not a sandbox.
 
@@ -305,7 +311,7 @@ Run `create-verification-harness` once per project, through the lead ("set up th
 
 ### What the lead may do without asking
 
-The skills stop at approval gates. `docs/agents/autonomy.md`, which `setup-project` writes once you confirm each grant, lists the gates the lead may answer for you, such as committing, pushing the issue branch, and opening a ready pull request that the gate allows. Filing issues, merging, product decisions, hosted or paid services, and anything irreversible always come to you. Without the file, the lead asks at every gate. Subagents never act on it; the lead passes a named grant in a subagent's brief.
+The skills stop at approval gates. `docs/agents/autonomy.md`, which `setup-project` writes once you confirm each grant, lists the gates the lead may answer for you, such as committing, pushing the issue branch, opening a draft or ready pull request that the gate allows, and merging when verification and PR review are clean with `Human-only checks: none` (or after you confirm practical testing). Filing issues, product decisions, hosted or paid services, unconfirmed human-only checks, and anything irreversible always come to you. Without the file, the lead asks at every gate. Subagents never act on it; the lead passes a named grant in a subagent's brief.
 
 ### Optional automations
 
@@ -319,7 +325,7 @@ The skills stop at approval gates. `docs/agents/autonomy.md`, which `setup-proje
 - A member of a workspace has no gate hooks in its own sessions. Only a required `agent-fleet/verdict` status holds its pull requests to a verdict there.
 - The skills report physical-device, target-hardware, and play-test checks as steps for a person to run. They never claim those checks passed on the strength of a build or an editor run.
 - The agent team runs only in Claude Code. On Windows, Claude Code must run hooks in Git Bash, which comes with Git for Windows; in PowerShell the gate's hooks fail without blocking anything, and its wrappers, which are shell scripts, aren't used.
-- Every fix round starts a fresh verifier and reviewer, which costs more than one agent checking its own work; that is the price of independent proof. The gate's fingerprint needs a Git version with `git patch-id --verbatim`.
+- Every verification round starts a fresh verifier (and PR review runs in an independent reviewer thread continued across follow-up rounds on the same draft PR), which costs more than one agent checking its own work; that is the price of independent proof. The gate's fingerprint needs a Git version with `git patch-id --verbatim`.
 - The gate holds a session in two ways, and both are guardrails against mistakes and shortcuts, not enforcement.
   - Its hook reads the shell command an agent runs, heredoc bodies and comments included. A PR body that reads like a push to the default branch is refused, so it goes in a file with `--body-file`, which `prepare-pr` already does. The hook checks the pushed branch before a line runs, so a line that pushes and then opens a pull request is refused.
   - Its `git` and `gh` wrappers check a command when it runs, whatever shell text led to it, also inside a script or a test suite. A push to a remote given as a directory path is left alone, because that is a scratch repository on your machine. A command that calls `git` or `gh` by its full path skips the wrappers. So does a shell that builds its own `PATH`, such as a login shell started with `bash -lc`, and a command that one of Git's built-ins starts, as `git rebase --exec` does. A tool without session-start hooks gets no wrappers at all.

@@ -27,9 +27,12 @@ updates and review reports. Apply it to any prose artifacts changed by the slice
 
 ## Select one slice
 
-1. Read the `start-issue` handoff and complete ordered slice plan. Check the plan
+1. Read the local `.plans/` file (following the
+   [local issue plans reference](../../references/issue-plans.md)) and any
+   `start-issue` handoff with the complete ordered slice plan. Check the plan
    against the current issue, specification, branch, and working tree using
-   `implement`'s preflight. Preserve its recorded quality and contract decisions.
+   `implement`'s preflight. Preserve its recorded user decisions, quality
+   decisions, and contract decisions.
 2. Select the first pending slice whose dependencies are complete, or the slice
    the user explicitly selects when its prerequisites are satisfied. Carry
    completed slices forward. Do not restart them after a context reset.
@@ -64,9 +67,12 @@ file this slice created, modified, deleted, or renamed, including tests,
 documentation, generated files, assets, and plan files. For a rename, record
 both paths. Preserve unrelated work and avoid including it in the slice report.
 
-Update the active working plan or handoff with the slice's status, check results,
-and next pending slice. Do not update GitHub issue content or state. Keep enough
-progress context to resume after an interruption without repeating completed work.
+Update the local `.plans/` file (ensuring `/.plans/` is excluded via
+`info/exclude` per [local issue plans](../../references/issue-plans.md)) and
+handoff with the slice's status, check results, next pending slice, and any new
+user decisions. Do not update GitHub issue content or state. Keep enough
+progress context to resume after an interruption without repeating completed
+work.
 
 ## Return a review report and stop
 

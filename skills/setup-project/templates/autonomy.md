@@ -8,14 +8,15 @@ Without this file, the lead asks the user at every gate. `setup-project` writes 
 
 | Action | Conditions |
 | --- | --- |
-| Start an issue: create the local branch, assign the authenticated user, move the issue to the started status | As `start-issue` describes |
+| Start an issue: create the local branch, save the local plan under `.plans/`, assign the authenticated user, move the issue to the started status | As `start-issue` describes |
 | Local edits on the issue branch, through the developer | Within the issue's scope |
 | Local verification: builds, tests, the `verify-<app>` harness, local services, seeded disposable data | Never against hosted, staging or production systems |
-| Commit to the issue branch | Only content the latest passing verdict covers. Before pushing, the committed patch must match it: `node .agents/scripts/gate.mjs check --committed` passes |
+| Commit to the issue branch | Before opening a draft PR or marking a PR ready, commit only content the latest passing verdict covers (`node .agents/scripts/gate.mjs check --committed` passes). During PR review rounds on an open draft PR, committing review fixes before the final re-verification round is allowed; the final patch must still pass verification before marking the PR ready |
 | Push the issue branch to `origin` | Normal push; never force, never the default branch |
 | Open a draft pull request | Any time, so CI runs alongside the work |
-| Create a ready-for-review pull request, or mark a draft ready | Only when the committed patch matches the latest passing verdict, as for a commit, and the commit is pushed. This includes posting the verdict as the commit's `agent-fleet/verdict` status with `node .agents/scripts/gate.mjs publish`. The packet is saved to the run directory as the record |
+| Create a ready-for-review pull request, or mark a draft ready | Only when the committed patch matches the latest passing verdict, as for a commit, and the commit is pushed. This includes updating the draft pull request description from the refreshed packet and posting the verdict as the commit's `agent-fleet/verdict` status with `node .agents/scripts/gate.mjs publish`. The packet is saved to the run directory as the record |
 | Move the closing issue to the in-review status | After the ready pull request is created, as `prepare-pr` describes |
+| Merge a verified, reviewed pull request and remove its issue worktree | Only when verification and PR review are clean with zero open P0 to P2 findings, `agent-fleet/verdict` and required CI checks pass for the exact committed patch, and either `Human-only checks` is `none` (the agent proved every criterion directly) or the user explicitly confirmed practical testing in this conversation |
 | Draft issues with the spec writer | Drafts only; filing needs the user |
 | Send the patch for the cross-model second opinion | Only through `.agents/scripts/second-opinion.mjs`, which leaves protected files out, and only when the `Command` row below names a command |
 | Commit, push and open a draft pull request for harness changes | Only the harness keeper's proven changes to the `verify-<app>` skill folder and its adapters, on a `chore/harness-*` branch. Never ready for review: the user reviews and merges |
@@ -24,7 +25,7 @@ Without this file, the lead asks the user at every gate. `setup-project` writes 
 
 - Filing, editing or closing a GitHub issue, beyond the assignment and status change of a start. With the agent team, `.claude/settings.json` also asks before `gh issue create`.
 - Product decisions that `align-issue` or a decomposition raises.
-- Merging a pull request. The user merges.
+- Merging a pull request while human-only practical checks remain unconfirmed, while any verification or PR review finding remains unresolved, or whenever the merge grant above is absent. With the agent team, `.claude/settings.json` also asks before `gh pr merge`, and `gate.mjs` refuses merging without a passing verdict for the exact pushed commit.
 - Any hosted, staging, production or paid service, including sandboxes that send real messages or cost money.
 - Installing, adding or upgrading a dependency the issue doesn't require.
 - Changes to CI, branch protection, or any check: disabling, skipping or loosening a test, lint rule or gate.
@@ -36,7 +37,8 @@ Without this file, the lead asks the user at every gate. `setup-project` writes 
 
 | Setting | Value |
 | --- | --- |
-| Fix rounds | 4. After this many verification rounds without a pass, the lead escalates to the user. |
+| Verification rounds | 3. After this many verification rounds without a pass, stop, run cleanup, and escalate to the user. |
+| Review rounds | 3. After this many PR review rounds with unresolved P0 to P2 findings, stop, run cleanup, and escalate to the user. |
 | Escalate early | When the same finding fails two rounds in a row, or a verdict is `BLOCKED` twice. |
 | Issues at once | 1 per checkout. Use a Git worktree, with its own lead, for each further issue. |
 
