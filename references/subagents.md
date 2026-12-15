@@ -47,15 +47,17 @@ Before you start any agent, a helper subagent or a role agent, choose its model
 and effort from `docs/agents/models.md`. The rule is the same for every skill,
 so the same file gives the same choice on every run.
 
-**Run override and selection mode.** If the user chose models for this run
-(in their prompt, such as asking to use the current model for all roles, or in
-answer to `lead-issue`'s start-of-issue question), apply that override to every
-role and helper subagent in this run instead of the table rows, and pass it in
-any child brief that starts its own subagents. Otherwise read the `Mode` row in
-the `Selection` section of `docs/agents/models.md` (missing means
-`Use defaults`): when `Mode` is `Follow lead`, treat every row as
-`Same as the lead`. When `Mode` is `Use defaults`, or after the user chooses
-the file's defaults under `Ask at issue start`, apply these steps:
+**Run override and selection mode.** If the user chose models for this run in
+their prompt (either one model for all roles, such as asking to use the current
+model for everything, or specific models and efforts for individual roles such
+as `Planner`, `Developer`, `Verifier`, or `Reviewer`), apply each override to
+the role or helper task it names instead of its table row, and pass any active
+overrides for child tasks in the child brief. Any role the prompt does not
+override follows the `Mode` row in the `Selection` section of
+`docs/agents/models.md` (missing means `Use defaults`): when `Mode` is
+`Follow lead`, treat every non-overridden row as `Same as the lead`. When
+`Mode` is `Use defaults`, or after the user chooses the file's defaults under
+`Ask at issue start`, apply these steps:
 
 1. **Find the row.** A role agent uses its role's row. A helper subagent uses
    the row the skill names; the independent review in `verify-work` and
@@ -104,8 +106,10 @@ has never seen the conversation could do the task from it alone:
 6. The shape of the report you need back.
 
 Leave out whatever would steer the result. For an independent review, that
-means your own view of the code, the verdicts you reached, and the reasons the
-code was written as it was. For research, it means the answer you expect.
+means your own view of the code, the verdicts you reached, the reasons the
+code was written as it was, and any local `.plans/` file (see
+[local issue plans](issue-plans.md)). For research, it means the answer you
+expect.
 
 ## Pass every limit on
 
@@ -158,12 +162,13 @@ A subagent's report is evidence to weigh, not a result to forward:
 
 ## Role agents
 
-`lead-issue` runs each role of the workflow as an agent of its own: a
-developer, a fresh verifier every round, a reviewer, and others. A role agent
+`lead-issue` runs each role of the workflow as an agent of its own: a planner,
+a developer, a fresh verifier every round, a reviewer, and others. A role agent
 differs from the read-only subagents above in three ways. Its role brief, in
 `.agents/skills/lead-issue/briefs/`, says what it may change. It may run across
-several messages, as the developer does from the start of an issue to its last
-fix round. And it may run in a separate thread or session, so the work it hands
+several messages, as the developer does from implementation through its last
+fix round, and as the reviewer does across follow-up review rounds on one pull
+request. And it may run in a separate thread or session, so the work it hands
 back lives in files, not only in its reply.
 
 ### Ways to start one
@@ -219,13 +224,21 @@ directory, which every worktree of the repository shares. A report there
 survives a separate thread or session, and a replacement agent can pick up from
 it.
 
+### Group threads for one issue
+
+When the host supports grouping threads or sessions, create one group named
+`Issue #<number> - <title>` and add the lead conversation and every role thread
+started for the issue to that group so the user can follow the workflow in one
+place.
+
 ### Continue or start fresh
 
 Continue an agent by sending it a follow-up when the host allows that, as the
-developer is continued for every fix round. When the host does not, start a new
-agent with the same role brief and the paths of the earlier reports. Never
-continue a verifier or a reviewer into another round; each round gets new
-ones.
+developer is continued for every fix round. For PR review follow-up rounds on
+the same pull request, continue the existing reviewer thread when the host
+allows it so the reviewer checks its previous findings directly; otherwise
+start a new reviewer with the earlier review report's path. Never continue a
+verifier into another round; each verification round gets a new verifier.
 
 ### One writer at a time
 

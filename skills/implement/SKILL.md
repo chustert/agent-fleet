@@ -23,10 +23,13 @@ Project settings live in `docs/agents/`. Handle a missing profile file, or a
 Before editing:
 
 1. Resolve the exact issue and read its current body, acceptance criteria,
-   relevant comments, relationships, and approved linked specification. Treat a
-   local plan as supporting context, not as authority over newer issue decisions.
-   Carry forward the quality decisions the `start-issue` handoff or specification
-   recorded against the
+   relevant comments, relationships, and approved linked specification. Look up
+   any existing local `.plans/` file read-only on preflight following the
+   [local issue plans reference](../../references/issue-plans.md), treating it
+   as working context reconciled against newer GitHub issue edits or comments
+   (never as authority over newer issue decisions). Carry forward the confirmed
+   user decisions and quality decisions recorded in `.plans/`, the
+   `start-issue` handoff, or the specification against the
    [software quality characteristics](../../references/software-quality-characteristics.md).
    If none were recorded, screen the work against that file, starting from the
    `Quality weighting` in `docs/agents/domain.md`, before the first step and
@@ -179,9 +182,13 @@ After all vertical steps:
 4. Inspect the complete diff against the recorded base, the final worktree
    status, and whitespace or formatting checks. Confirm unrelated changes remain
    excluded.
-5. Do not turn a passing local result into a commit or remote mutation. Leave
-   the reviewed working tree intact for explicit user approval and the later
-   approved pull-request preparation workflow.
+5. Do not turn a passing local result into a commit or remote mutation. After
+   passing preflight and completing work, save or update the locally excluded
+   `.plans/` file (following
+   [local issue plans](../../references/issue-plans.md)) with completed steps,
+   verification results, and any new user decisions made during implementation.
+   Leave the reviewed working tree intact for explicit user approval and the
+   later approved pull-request preparation workflow.
 
 ## Response style
 

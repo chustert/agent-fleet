@@ -93,8 +93,10 @@ describe("agent team", () => {
 
   test("the team settings are valid and gate ready pull requests", () => {
     const settings = JSON.parse(read("agents/settings.json"));
-    assert.ok(settings.permissions.deny.includes("Bash(gh pr merge *)"));
+    assert.ok(settings.permissions.ask.includes("Bash(gh pr merge)"));
+    assert.ok(settings.permissions.ask.includes("Bash(gh pr merge *)"));
     assert.ok(settings.permissions.ask.includes("Bash(gh issue create *)"));
+    assert.ok(settings.permissions.deny.includes("Bash(git push --force *)"));
     const commands = JSON.stringify(settings.hooks);
     for (const sub of ["bash-guard", "state-guard", "session-env", "verifier-start", "verifier-stop"]) assert.ok(commands.includes(`hook ${sub}`), sub);
   });
@@ -133,7 +135,7 @@ describe("models", () => {
     const roles = rows("## Roles");
     const helpers = rows("## Helper subagents");
     assert.deepEqual(roles.map(({ name }) => name),
-      ["Developer", "Verifier", "Reviewer", "UX designer", "Spec writer", "Harness keeper"]);
+      ["Planner", "Developer", "Verifier", "Reviewer", "UX designer", "Spec writer", "Harness keeper"]);
     for (const brief of BRIEFS) {
       const role = brief === "ux-designer" ? "UX designer" : brief[0].toUpperCase() + brief.slice(1).replace("-", " ");
       assert.ok(roles.some(({ name }) => name === role), `${brief} has a row`);
@@ -224,7 +226,7 @@ describe("lead-issue", () => {
   test("the skill links every role brief, and every link has a brief", () => {
     const linked = [...read("skills/lead-issue/SKILL.md").matchAll(/\]\(briefs\/([a-z-]+)\.md\)/g)].map(([, name]) => name);
     assert.deepEqual([...new Set(linked)].sort(), [...BRIEFS].sort());
-    for (const role of ["developer", "verifier", "reviewer", "ux-designer", "spec-writer", "harness-keeper"]) {
+    for (const role of ["planner", "developer", "verifier", "reviewer", "ux-designer", "spec-writer", "harness-keeper"]) {
       assert.ok(BRIEFS.includes(role), role);
     }
   });
@@ -232,7 +234,8 @@ describe("lead-issue", () => {
   test("each brief names the skills its role runs, and they exist", () => {
     const skills = new Set(skillNames());
     const runs = {
-      developer: ["start-issue", "implement", "tdd", "diagnosing-bugs", "prepare-pr"],
+      planner: ["start-issue"],
+      developer: ["implement", "tdd", "diagnosing-bugs", "prepare-pr"],
       verifier: ["verify-work", "proof-standards"],
       reviewer: ["pr-review"],
       "spec-writer": ["to-spec", "create-issue"],
@@ -287,14 +290,64 @@ describe("lead-issue", () => {
   test("verifiers record Screenshots header and leads handle P3 findings inline", () => {
     for (const file of ["skills/lead-issue/briefs/verifier.md", "agents/verifier.md"]) {
       assert.match(read(file), /^   Screenshots:/m, `${file}: Screenshots header`);
+      assert.match(read(file), /^   Started services:/m, `${file}: Started services header`);
     }
     for (const file of ["skills/lead-issue/SKILL.md", "agents/engineering-lead.md"]) {
       const text = flat(file);
       assert.ok(text.includes("every in-scope P3 finding"), `${file}: piggybacks P3 on FAIL`);
       assert.ok(text.includes("at most one P3-only polish pass"), `${file}: caps P3 polish pass`);
-      assert.ok(text.includes("`Screenshots` header"), `${file}: surfaces Screenshots in Step 7`);
+      assert.ok(text.includes("`Screenshots` header"), `${file}: surfaces Screenshots in final report`);
       assert.doesNotMatch(text, /Collect the P3 findings/, `${file}: does not send P3s to spec-writer`);
     }
+  });
+
+  test("lead-issue and agent team stay in parity on planning, draft-PR review, conditional merge, and cleanup", () => {
+    const lead = flat("skills/lead-issue/SKILL.md");
+    const teamLead = flat("agents/engineering-lead.md");
+    assert.ok(lead.includes("Issue #<number> - <title>"), "lead-issue groups threads");
+    assert.ok(lead.includes("for specific roles"), "lead-issue supports per-role overrides");
+    assert.ok(lead.includes("have the developer turn the pull request back into a draft"), "lead-issue delegates draft revert to developer");
+    for (const [label, text] of [["lead-issue", lead], ["engineering-lead", teamLead]]) {
+      assert.ok(text.includes("Open draft PR"), `${label}: opens draft PR before review`);
+      assert.ok(text.includes("review/review-r1.md"), `${label}: unified review report path`);
+      assert.ok(text.includes("Check `docs/agents/autonomy.md` for standing grants to commit and push draft-PR review fixes"), `${label}: gates draft-PR fix commits/pushes on autonomy.md`);
+      assert.ok(text.includes("gate.mjs check` and `node .agents/scripts/gate.mjs check --committed`"), `${label}: checks working tree and committed patch before Step 6`);
+      assert.ok(text.includes("`round-<next>`"), `${label}: increments verification round directories monotonically`);
+      assert.ok(text.includes("pr-packet.md` via `prepare-pr` Stage 1"), `${label}: refreshes pr-packet.md after post-review fixes`);
+      assert.ok(text.includes("`Human-only checks` is `none`"), `${label}: checks Human-only checks before auto-merge`);
+      assert.ok(text.includes("`--squash`, `--merge`, or `--rebase`") && text.includes("without `--delete-branch`"), `${label}: merges with explicit strategy and without --delete-branch`);
+      assert.ok(text.includes("no merge grant applies"), `${label}: separates missing merge grant from practical testing`);
+      assert.ok(text.includes("git -C <main-checkout>/<child-path> worktree remove <child-worktree>"), `${label}: removes workspace child worktrees first`);
+      assert.ok(text.includes("Cleanup (always run)"), `${label}: has always-run Cleanup step`);
+      assert.ok(text.includes("df -h ~"), `${label}: reports free disk space`);
+    }
+    assert.ok(teamLead.includes("pass only the start grants that `docs/agents/autonomy.md` lists"), "engineering-lead checks autonomy.md before passing planner grants");
+    for (const file of ["skills/lead-issue/briefs/developer.md", "agents/developer.md"]) {
+      assert.ok(flat(file).includes("Started services:"), `${file}: records developer-started services for cleanup`);
+    }
+    assert.ok(flat("skills/lead-issue/briefs/developer.md").includes("without `--delete-branch`"), "briefs/developer.md omits --delete-branch on merge");
+    for (const file of ["skills/lead-issue/briefs/reviewer.md", "agents/reviewer.md"]) {
+      const reviewer = flat(file);
+      assert.ok(reviewer.includes("`git fetch`") && reviewer.includes("`git worktree add --detach`") && reviewer.includes("`gh pr checkout`"),
+        `${file}: instructs git fetch + detached worktree instead of gh pr checkout`);
+    }
+    assert.ok(flat("skills/lead-issue/briefs/reviewer.md").includes("This is a local review: post nothing to GitHub."), "briefs/reviewer.md stays local-only");
+    assert.ok(lead.includes("continue the same reviewer thread"), "lead-issue continues the reviewer across follow-up rounds");
+    assert.ok(teamLead.includes("resume `review-<issue>`"), "engineering-lead resumes the reviewer across follow-up rounds");
+    assert.ok(flat("agents/planner.md").includes("gate.mjs paths"), "agents/planner.md discovers run directory via gate.mjs paths");
+    assert.ok(flat("agents/planner.md").includes("## Memory"), "agents/planner.md documents local memory");
+    assert.ok(flat("agents/developer.md").includes("`.plans/`"), "agents/developer.md updates .plans/");
+    assert.ok(flat("agents/reviewer.md").includes("review-r<round>.md"), "agents/reviewer.md writes unified review report path");
+    assert.ok(!flat("agents/reviewer.md").includes("next to the verifier's evidence"), "agents/reviewer.md does not write into verifier round dir");
+    const subagents = flat("references/subagents.md");
+    assert.ok(subagents.includes("Issue #<number> - <title>"), "subagents.md defines thread grouping");
+    assert.ok(subagents.includes("continue the existing reviewer thread"), "subagents.md permits continuing PR reviewer");
+    const autonomy = read("skills/setup-project/templates/autonomy.md");
+    assert.ok(autonomy.includes("Verification rounds") && autonomy.includes("Review rounds"), "autonomy template splits verification and review caps");
+    assert.ok(autonomy.includes("During PR review rounds on an open draft PR"), "autonomy template allows draft-PR review fix commits");
+    const verification = read("skills/setup-project/templates/verification.md");
+    assert.match(verification, /^## Cleanup$/m, "verification template includes Cleanup section");
+    assert.ok(verification.includes("| Service status check before start |"), "Cleanup uses Setting table");
   });
 });
 

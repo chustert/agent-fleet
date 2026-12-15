@@ -32,7 +32,13 @@ unless the user separately and explicitly authorized that exact action.
    Preserve unrelated or pre-existing work.
 4. Resolve the linked issue, or its parent or umbrella issue, when supplied.
    Read its current description and acceptance criteria using an available
-   GitHub API or CLI.
+   GitHub API or CLI. When a local `.plans/` file exists (see
+   [local issue plans](../../references/issue-plans.md)), read it read-only for
+   confirmed decisions, non-goals, and rollout notes without editing it, and
+   verify that nothing under `.plans/` is tracked or unignored (both
+   `git -C <repo> ls-files -- ':/.plans'` and
+   `git -C <repo> status --porcelain=v1 --untracked-files=all -- ':/.plans'`
+   must return empty output).
 5. Check whether the branch already has an open or draft PR. Never create a
    duplicate; prepare an update behind the same approval gate instead.
 6. Stop if the base and head are the same, the diff is empty, the branch is

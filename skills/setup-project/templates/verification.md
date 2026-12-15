@@ -23,7 +23,7 @@ Repeat this section for every component in the routing table of `docs/agents/iss
 
 ## Local stack
 
-TODO: services a local run needs, how to start them, and how to check their health. Write `None` when components run standalone.
+TODO: services a local run needs, how to check whether each service is already running before starting it, how to start it when stopped, and how to check its health. Write `None` when components run standalone.
 
 ## Online, hosted, and paid services
 
@@ -68,3 +68,12 @@ A fresh worktree lacks ignored local files and installed dependencies.
 
 - Dependencies: TODO, such as "symlink `node_modules` from the main checkout when the pull request does not change `package.json` or `package-lock.json`". When the pull request changes dependency files, installing them is a dependency change: ask first.
 - Generated files and caches a build needs: TODO, or `None`.
+
+## Cleanup
+
+Cleanup runs at the end of every issue workflow, including early stops for blockers or round limits.
+
+| Setting | Value |
+| --- | --- |
+| Service status check before start | TODO: command that checks whether a local database or container stack is already running, or `None`. Reuse already-running services and never stop them during cleanup. |
+| Build caches to remove | TODO: temporary build or derived-data directories that grow large across issues, or `None`. |

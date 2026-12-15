@@ -24,10 +24,11 @@
     "ask": [
       "Bash(gh issue create *)",
       "Bash(gh issue close *)",
-      "Bash(gh issue delete *)"
+      "Bash(gh issue delete *)",
+      "Bash(gh pr merge)",
+      "Bash(gh pr merge *)"
     ],
     "deny": [
-      "Bash(gh pr merge *)",
       "Bash(git push --force *)",
       "Bash(git push -f *)",
       "Bash(git push --force-with-lease *)",

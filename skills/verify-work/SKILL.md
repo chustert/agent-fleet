@@ -30,8 +30,12 @@ Before running checks:
 
 1. Resolve the originating issue and read its current acceptance criteria,
    relevant comments, relationships, non-goals, and approved linked
-   specification. Do not invent missing criteria; mark an outcome unverifiable
-   when the expected behaviour is genuinely undefined.
+   specification. When a local `.plans/` file exists (see
+   [local issue plans](../../references/issue-plans.md)), read it in place
+   without creating or editing it to pick up confirmed user decisions, quality
+   deferrals, and test seams, reconciling against newer GitHub issue edits or
+   comments. Do not invent missing criteria; mark an outcome unverifiable when
+   the expected behaviour is genuinely undefined.
 2. Confirm every affected Git repository and component, branch, remote, recorded
    base ref and commit, current commit, worktree status, and complete diff from
    the base. Record pre-existing or unrelated changes and exclude them from
@@ -53,7 +57,10 @@ Before running checks:
 5. Identify commands and prerequisites before execution, including local
    services, seeded data, browser access, simulators, emulators, physical
    devices, target hardware, engine or SDK versions, signing, credentials, and
-   online or paid services.
+   online or paid services. Before starting a local database or container stack
+   from `## Local stack` or `## Cleanup` in `docs/agents/verification.md`, run
+   its status check first: reuse an already-running service and record that you
+   did not start it, and never stop a pre-existing service during cleanup.
 
 If the branch, base, issue, or affected component is ambiguous, stop rather
 than verifying the wrong diff.

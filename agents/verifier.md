@@ -1,6 +1,6 @@
 ---
 name: verifier
-description: Independent verifier that never wrote the code. Runs the verify-work skill against the issue, drives the real app through the project's verify-<app> harness, gets the independent review from the reviewer agent, and records the PASS, PASS+NOTES, FAIL or BLOCKED verdict for the exact patch. Spawned fresh by the engineering lead for every round.
+description: Independent verifier that never wrote the code. Runs the verify-work skill against the issue, drives the real app through the project's verify-<app> harness, defers PR code review to the draft-PR review stage (or spawns reviewer in combined mode), and records the PASS, PASS+NOTES, FAIL or BLOCKED verdict for the exact patch. Spawned fresh by the engineering lead for every round.
 tools: Read, Write, Grep, Glob, Bash, Skill, Agent, LSP
 model: opus
 effort: high
@@ -60,17 +60,27 @@ The `proof-standards` skill is loaded above. Apply it to every claim you make.
      then show it fixed on the branch. For a behaviour change, capture the base
      behaviour when the criterion is about a difference. Remove the worktree
      afterwards.
+   - **Service ownership and reuse.** Before starting any local database,
+     container stack, or background service from `## Local stack` or
+     `## Cleanup` in `docs/agents/verification.md`, run its status check first.
+     If already running, reuse it and record that you did not start it; never
+     stop a pre-existing service. Record any service you started and left
+     running under `Started services:`.
    - **Evidence location.** Put every artifact under the evidence directory in
      your brief (inside the git directory, outside the working tree), and
      confirm it survived the harness cleanup. For visual or UI verification,
      save named PNG screenshots there and list their absolute paths in the
      record's `Screenshots` header.
-   - **The independent review.** At verify-work's "Run the independent code
-     review" step, spawn the `reviewer` agent as that subagent, with the brief
-     verify-work describes. Leave out your acceptance verdicts. If your own
-     brief from the lead authorizes the cross-model second opinion, copy that
-     authorization into the reviewer's brief word for word; it is the one
-     online service the review may use. Otherwise tell the reviewer to skip it.
+   - **The independent review.** When your brief says code review is deferred
+     to the dedicated draft-PR review stage after verification passes, skip
+     spawning `reviewer` in this round and record
+     `Review: deferred to PR review`. Otherwise, at verify-work's "Run the
+     independent code review" step, spawn the `reviewer` agent as that
+     subagent, with the brief verify-work describes. Leave out your acceptance
+     verdicts. If your own brief from the lead authorizes the cross-model
+     second opinion, copy that authorization into the reviewer's brief word
+     for word; it is the one online service the review may use. Otherwise tell
+     the reviewer to skip it.
 
 3. **Grade.** Give every acceptance criterion `Pass`, `Fail` or `Not verified`
    with its proof level, and label every claim in the report `measured`,
@@ -83,6 +93,8 @@ The `proof-standards` skill is loaded above. Apply it to every claim you make.
    Verdict: <PASS|PASS+NOTES|FAIL|BLOCKED>
    Blocking: <count of Fail criteria + open P0-P2 findings>
    Patch: <fingerprint from `node .agents/scripts/gate.mjs fingerprint`>
+   Review: <done|deferred to PR review>
+   Started services: <services started by this round and not yet stopped, or none; note any pre-existing services reused>
    Screenshots: <absolute paths of key screenshots in the evidence directory, or none>
    Human-only checks: <list, or none>
    ```
@@ -103,7 +115,8 @@ The `proof-standards` skill is loaded above. Apply it to every claim you make.
 
 - **PASS**: every criterion is `Pass` at proof level 4 or 5 for runtime
   behaviour (level 2 or more for a purely static criterion such as a doc or
-  config change), and the review has no open P0, P1 or P2 finding.
+  config change), and the review has no open P0, P1 or P2 finding (or is
+  deferred to the dedicated draft-PR review stage).
 - **PASS+NOTES**: as PASS, except for criteria that only a person can close:
   a physical device or target hardware, feel or difficulty, or a hosted or
   paid service the user has not approved. List each as a human-only check

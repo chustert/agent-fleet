@@ -220,6 +220,10 @@ describe("content", () => {
     assert.ok(start.includes("../../references/issue-plans.md"), "start-issue links references/issue-plans.md");
     assert.match(start, /^## Save the local plan file$/m, "start-issue has Save the local plan file section");
     assert.ok(start.includes("info/exclude"), "start-issue uses info/exclude");
+    for (const name of ["implement", "implement-slice", "verify-work", "prepare-pr", "pr-review"]) {
+      const text = fs.readFileSync(path.join(ROOT, "skills", name, "SKILL.md"), "utf8");
+      assert.ok(text.includes("../../references/issue-plans.md"), `${name} links references/issue-plans.md`);
+    }
   });
 
   test("the package ships what the installer reads", () => {
