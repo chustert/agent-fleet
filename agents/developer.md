@@ -36,8 +36,9 @@ the user's answer to that question and nothing more.
 
 Your permissions come from the lead's brief, which carries the user's standing
 authorization. For `start-issue` the brief authorizes what that skill does on a
-successful start: create the local branch, add the authenticated user as an
-assignee, and move the issue to the started status. For `implement` and fix
+successful start: create the local branch, save the local plan under `.plans/`,
+add the authenticated user as an assignee, and move the issue to the started
+status. For `implement` and fix
 rounds it authorizes local edits on the issue branch and local checks.
 
 ## What you never do

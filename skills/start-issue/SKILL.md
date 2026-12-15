@@ -1,17 +1,19 @@
 ---
 name: start-issue
-description: Start work from an existing GitHub issue by reading its full context, resolving component and repository ownership, checking boundary contracts, establishing a working specification, test seams, and a complete ordered implementation slice plan, creating safe local issue branches from recorded base commits, assigning the authenticated starter without replacing existing assignees, and synchronizing the active issue to the project's started status. Use when the user asks to start, pick up, or begin an existing GitHub issue. Do not use to publish a new parent issue, implement the feature, or prepare a pull request.
+description: Start work from an existing GitHub issue by reading its full context, resolving component and repository ownership, checking boundary contracts, establishing a working specification, test seams, and a complete ordered implementation slice plan, creating safe local issue branches from recorded base commits, saving the plan and confirmed user decisions locally in .plans/ excluded via info/exclude, assigning the authenticated starter without replacing existing assignees, and synchronizing the active issue to the project's started status. Use when the user asks to start, pick up, or begin an existing GitHub issue. Do not use to publish a new parent issue, implement the feature, or prepare a pull request.
 ---
 
 # Start issue
 
 Turn an existing GitHub issue into a well-scoped, branch-ready unit of work.
 Treat the issue as the source of truth. This workflow may create safe local Git
-branches. After a successful start, it adds the authenticated starter as an
-assignee while preserving every existing assignee and synchronizes the active
-issue's existing board status to the started status. It does not implement,
-commit, push, open pull requests, or perform other GitHub issue mutations unless
-the user separately authorizes those actions.
+branches and write a locally excluded working plan under `.plans/`, following
+the [local issue plans reference](../../references/issue-plans.md). After a
+successful start, it adds the authenticated starter as an assignee while
+preserving every existing assignee and synchronizes the active issue's existing
+board status to the started status. It does not implement, commit, push, open
+pull requests, or perform other GitHub issue mutations unless the user
+separately authorizes those actions.
 
 Project settings come from the [project profile](../../references/project-profile.md):
 tracker settings and routing in `docs/agents/issue-tracker.md`, the reading
@@ -87,6 +89,13 @@ deployed part consumes the behaviour.
 
 ## Establish the working specification
 
+Before drafting the specification, check each affected repository for an
+existing local `.plans/` file following the
+[local issue plans reference](../../references/issue-plans.md). When resuming
+an issue, load prior confirmed user decisions, explicit non-goals, deferred
+decisions, quality decisions, and completed slice statuses, and reconcile them
+against newer GitHub issue edits or comments before drafting or aligning.
+
 Inspect enough current code and tests to replace assumptions with evidence.
 Prepare a concise working specification containing:
 
@@ -150,10 +159,11 @@ decomposition, implementation order, or first executable slice. Always invoke
 about the issue or plan.
 
 When a material choice remains, invoke `align-issue`. Give it the issue and
-comment decisions, project evidence, proposed criteria, contract findings,
-material quality risks, and known plan implications. Do not use the interview
-for repository facts or routine implementation choices that fit within the
-settled constraints.
+comment decisions, any previously confirmed user decisions loaded from an
+existing `.plans/` file, project evidence, proposed criteria, contract
+findings, material quality risks, and known plan implications. Do not use the
+interview for settled decisions, repository facts, or routine implementation
+choices that fit within the settled constraints.
 
 If `align-issue` runs, wait for the user to confirm its alignment record.
 Incorporate the confirmed decisions into the working specification and slice
@@ -169,9 +179,10 @@ draft without explicit approval.
 ## Always create an implementation slice plan
 
 Before completing every start, write a complete, ordered plan of small
-implementation slices in the working specification and handoff. Reuse and
-refine an existing plan when it still matches the issue and current code.
-Preserve completed slice statuses when resuming existing work.
+implementation slices in the working specification, local `.plans/` file, and
+handoff. When resuming existing work from the `.plans/` file loaded above,
+reuse and refine it while it still matches the issue and current code, and
+preserve prior user decisions and completed slice statuses.
 Planning slices is required even when no GitHub sub-issues are needed. A small
 issue may have one slice, but must still have an explicit plan.
 
@@ -205,9 +216,11 @@ without inventing the missing decision. Do not describe the start as
 implementation-ready while a decision needed for the first slice remains
 unresolved.
 
-Identify the first executable slice. Keep the full plan in the self-contained
-handoff so `implement` or `implement-slice` can resume it without reconstructing
-the sequence. Planning does not authorize implementation or issue publication.
+Identify the first executable slice. Save the full plan and confirmed user
+decisions to the local `.plans/` file and include the summary in the
+self-contained handoff so `implement` or `implement-slice` can resume in the
+same thread or a fresh one without reconstructing the sequence. Planning does
+not authorize implementation or issue publication.
 
 ## Decide whether GitHub sub-issues are needed
 
@@ -290,10 +303,12 @@ tracker settings, usually `main`:
    reset, or overwrite it. Report its current tip and base, then ask whether to
    resume it or choose another branch.
 
-For each created branch, record the issue URL, base ref, and base commit in the
-local Git branch description when supported, and always include them in the
-handoff. The local description is convenience metadata, not a substitute for
-linking the issue in the eventual pull request.
+For each created branch, record the issue URL, base ref, base commit, and
+relative `.plans/` file path in the local Git branch description when
+supported, as the [local issue plans reference](../../references/issue-plans.md)
+specifies, and always include them in the handoff. The local description is
+convenience metadata, not a substitute for linking the issue in the eventual
+pull request.
 
 ### Worktrees in a workspace
 
@@ -331,6 +346,33 @@ push only after explicit authorization.
 
 Do not commit issue-start metadata, implementation, generated files, or branch
 bookkeeping merely to make a remote branch exist.
+
+## Save the local plan file
+
+Once the working specification, confirmed alignment decisions, slice plan, and
+safe local branches are established, save the working plan locally following
+the [local issue plans reference](../../references/issue-plans.md):
+
+1. In each affected repository, run the `info/exclude` setup and verification
+   procedure in the
+   [local issue plans reference](../../references/issue-plans.md) (never
+   hardcode `.git/info/exclude` and never edit `.gitignore`). Stop if exclusion
+   verification fails rather than writing an unignored file.
+2. Write the plan file in each affected repository's active worktree using the
+   naming and sections in the
+   [local issue plans reference](../../references/issue-plans.md). Include the
+   working specification, every user decision and confirmed alignment outcome
+   (kept distinct from sourced issue requirements), software-quality decisions
+   and deferrals, test seams and verification commands, and the complete
+   ordered slice plan. Never write secrets or contents of protected files
+   listed in `docs/agents/verification.md`.
+3. If a plan file already exists for this issue when resuming work, preserve
+   earlier user decisions and completed slice statuses while updating refined
+   scope or reconciled GitHub comments.
+4. Record `Plan: .plans/<filename>.md` in the local Git branch description
+   alongside `Issue:` and `Base:`.
+5. Keep `.plans/` untracked and ignored so it never appears in `git status`,
+   commits, or pull requests.
 
 ## Synchronize active issue ownership and status
 
@@ -404,9 +446,10 @@ Report a self-contained start record containing:
 - the sub-issue decomposition decision, its reason, and any approved child or
   blocking relationships;
 - for every affected repository: local path, branch name, category, base ref,
-  base commit SHA, checkout state, worktree cleanliness, and remote/upstream
-  state, and, in a workspace, its path from the workspace root and whether it
-  is a worktree inside this checkout;
+  base commit SHA, checkout state, worktree cleanliness, remote/upstream state,
+  the saved `.plans/` file path, confirmation that `/.plans/` is excluded in
+  `info/exclude`, and, in a workspace, its path from the workspace root and
+  whether it is a worktree inside this checkout;
 - the recommendation to keep the branch local until its first meaningful
   commit, or the explicitly authorized reason it was pushed earlier;
 - the authenticated starter login and verified assignment while preserving the
@@ -417,8 +460,8 @@ Report a self-contained start record containing:
 - `implement` for continuous implementation, or `implement-slice` to implement
   one small slice and wait for the developer's review before continuing.
 
-Stop after the specification, complete slice plan, and safe local branches are
-established. Do not implement, commit, push, edit issue content, remove or
+Stop after the specification, complete slice plan, local `.plans/` file, and
+safe local branches are established. Do not implement, commit, push, edit issue content, remove or
 replace assignees, assign anyone other than the authenticated starter, change
 any other project status or field, create child issues, or open a pull request
 unless the user separately requests and authorizes that next action.
